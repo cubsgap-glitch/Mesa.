@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mesa de RPG</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#17140f;color:#eee4d0;font:14px system-ui,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button,.btn{background:#2c261d;color:inherit;border:1px solid #4a4030;border-radius:8px;padding:8px 10px;font:inherit;cursor:pointer;white-space:nowrap}
+button.on{background:#c9932f;color:#17140f;border-color:#c9932f}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;flex-shrink:0}
+#stage{flex:1;position:relative;min-height:0}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+input[type=range]{width:110px;accent-color:#c9932f}
+input[type=file]{display:none}
+#roll{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#17140fee;border:1px solid #c9932f;border-radius:12px;padding:8px 18px;text-align:center;pointer-events:none;display:none;min-width:120px}
+#roll b{font-size:34px;display:block}
+#log{color:#b3a78f;font-size:12px}
+input[type=number],input[type=text]{background:#0f0d09;color:inherit;border:1px solid #4a4030;border-radius:8px;padding:7px;font:16px system-ui;width:64px}
+#sheet{position:absolute;left:8px;right:8px;bottom:8px;max-width:420px;margin:auto;background:#1f1a13f5;border:1px solid #c9932f;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+#sheet label,#sheet div{display:flex;gap:6px;align-items:center}#sheet #tname{flex:1;width:auto}#sheet input[type=range]{flex:1}
+#sheet{max-height:calc(100% - 16px);overflow:auto}#sheet .bar input{width:56px}#sheet .bar span{width:74px;border-left:6px solid var(--c);padding-left:5px}
+.modal{position:fixed;inset:0;background:#17140ffa;z-index:5;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;overflow:auto}
+.modal header{display:flex;width:100%;max-width:460px;justify-content:space-between;align-items:center;gap:8px;font-size:17px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;width:100%;max-width:460px}
+.item{display:flex;flex-direction:column;gap:4px}.item img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:2px solid #4a4030;cursor:pointer}.item.tk img{border-radius:50%}.item div{display:flex;gap:4px;align-items:center;justify-content:space-between}.item small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.item button{padding:3px 7px}
+#crop{position:static;width:260px;height:260px;border-radius:50%;border:3px solid #c9932f;cursor:grab;flex-shrink:0;background:#000}
+#cname{width:260px!important}#zoom{width:260px}
+.row{max-width:100%}#join input{width:260px}#join button{width:260px}#code{text-transform:uppercase}#who{font-size:12px;color:#b3a78f}
+body.pl .gm{display:none!important}
+[hidden]{display:none!important}
+</style></head><body>
+<div class="modal" id="join"><h2>Mesa de RPG</h2><input type="text" id="nick" placeholder="Seu nome" maxlength="20"><button id="mk" class="on">👑 Criar sala (sou o mestre)</button><div>ou entrar numa sala</div><input type="text" id="code" placeholder="Código da sala" maxlength="8"><button id="go">🎲 Entrar como jogador</button><div id="msg"></div></div>
+<div class="row"><span id="who"></span><button id="share">🔗 Copiar convite</button><button id="leave">Sair</button></div>
+<div class="row gm">
+<button data-m="move" class="on">✋ Mover</button><button data-m="hide">🌫️ Esconder</button><button data-m="show">🔦 Revelar</button><button id="player">👁️ Visão do jogador</button>
+</div>
+<div class="row gm" id="fogbar" hidden>Pincel <input type="range" id="brush" min="10" max="150" value="45"><button id="all">Cobrir tudo</button><button id="none">Limpar neblina</button></div>
+<div class="row gm">Opacidade da neblina <input type="range" id="op" min="10" max="100" value="55"><span id="opv">55%</span></div>
+<div id="stage"><canvas id="c"></canvas><div id="roll"></div>
+<div id="sheet" hidden>
+<label>Nome <input type="text" id="tname" maxlength="24"></label>
+<div id="bars" style="flex-direction:column;align-items:stretch"></div>
+<label class="gm">Tamanho <input type="range" id="size" min="16" max="200" value="44"></label>
+<div><button id="del" class="gm">🗑️ Apagar</button><button id="free" class="gm">🔓 Liberar</button><button id="claim">🙋 É meu personagem</button><button id="ok" class="on" style="margin-left:auto">Pronto</button></div>
+</div></div>
+<div class="row">
+<button id="btok" class="gm">🧍 Tokens</button><button id="blank" class="gm">⚪ Bolinha</button>
+<button id="bmap" class="gm">🗺️ Mapas</button><button id="fit">⤢ Centralizar</button>
+</div>
+<div class="modal" id="lib" hidden><header><b id="libt"></b><button id="libx">✕ Fechar</button></header><label class="btn on">➕ Adicionar imagem<input type="file" id="file" accept="image/*"></label><div id="grid"></div></div>
+<div class="modal" id="cropper" hidden><header><b>Ajustar token</b></header><canvas id="crop" width="400" height="400"></canvas><div>Arraste a imagem e use o zoom</div><input type="range" id="zoom" min="0" max="100" value="0"><input type="text" id="cname" placeholder="Nome (opcional)" maxlength="24"><div style="display:flex;gap:8px"><button id="ccancel">Cancelar</button><button id="csave" class="on">Salvar no banco</button></div></div>
+<div class="row">Bônus <button id="bm">−</button><input type="number" id="bonus" value="0"><button id="bp">+</button></div>
+<div class="row" id="dice"></div>
+<div class="row" id="log">Rolagens aparecem aqui</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+const CONFIG={apiKey:"AIzaSyCeU4fNZ82lBE7wYOcq_jEX7U853p6tQsk",authDomain:"mesarpg-d7256.firebaseapp.com",databaseURL:"https://mesarpg-d7256-default-rtdb.firebaseio.com",projectId:"mesarpg-d7256",appId:"1:218283730537:web:f903bee3733bb8b03ba4f8"};
+const MAP=(()=>{const c=document.createElement('canvas');c.width=c.height=800;const x=c.getContext('2d');x.fillStyle='#6b5a43';x.fillRect(0,0,800,800);x.strokeStyle='#0003';for(let i=0;i<=800;i+=50){x.beginPath();x.moveTo(i,0);x.lineTo(i,800);x.moveTo(0,i);x.lineTo(800,i);x.stroke()}return c.toDataURL('image/jpeg',.8)})();
+let gm=false,me='',room=null,roomId='',nick='';const imgs=new Map();
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
+const fog=document.createElement('canvas'),f=fog.getContext('2d');
+let map=new Image(),tokens=[],sel=null,mode='move',player=false,view={x:0,y:0,s:1},mapSrc=MAP,log=[];
+const layer=document.createElement('canvas'),l=layer.getContext('2d');
+const op={gm:55,pl:100},opKey=()=>player?'pl':'gm';
+function noise(seed){const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),d=x.createImageData(N,N);
+ const h=(a,b,p)=>{a=(a%p+p)%p;b=(b%p+p)%p;const v=Math.sin(a*127.1+b*311.7+seed*74.7)*43758.5453;return v-Math.floor(v)};
+ for(let y=0;y<N;y++)for(let X=0;X<N;X++){let v=0,amp=.5;for(const p of[4,8,16,32,64]){const u=X/N*p,w=y/N*p,i=Math.floor(u),j=Math.floor(w),a=u-i,b=w-j,sa=a*a*(3-2*a),sb=b*b*(3-2*b);
+  v+=amp*((h(i,j,p)*(1-sa)+h(i+1,j,p)*sa)*(1-sb)+(h(i,j+1,p)*(1-sa)+h(i+1,j+1,p)*sa)*sb);amp/=2}
+  const k=(y*N+X)*4,t=Math.min(1,Math.max(0,(v-.3)*2.2));d.data[k]=45+t*135;d.data[k+1]=48+t*137;d.data[k+2]=58+t*140;d.data[k+3]=seed?Math.min(255,t*230):255}
+ x.putImageData(d,0,0);return c}
+const n1=noise(0),n2=noise(1);let clock=0;
+function smoke(){
+ const W=Math.ceil(fog.width/2),H=Math.ceil(fog.height/2);
+ if(layer.width!==W||layer.height!==H){layer.width=W;layer.height=H}
+ l.globalCompositeOperation='source-over';l.clearRect(0,0,W,H);
+ for(const[n,z,vx,vy]of[[n1,1.6,7,2],[n2,1,-11,5]]){const p=l.createPattern(n,'repeat');p.setTransform(new DOMMatrix([z,0,0,z,(clock*vx)%(256*z),(clock*vy)%(256*z)]));l.fillStyle=p;l.fillRect(0,0,W,H)}
+ l.globalCompositeOperation='destination-in';l.drawImage(fog,0,0,W,H)}
+const fogged=t=>f.getImageData(Math.max(0,Math.min(fog.width-1,t.x)),Math.max(0,Math.min(fog.height-1,t.y)),1,1).data[3]>128;
+const BARS=[['hp','max','Vida','#3f9b4f'],['fo','fom','Fome','#e67e22'],['th','thm','Sede','#2e86de'],['sa','sam','Sanidade','#8e44ad']];
+const mem={lib:new Map(),kv:new Map()};
+const dbp=new Promise(ok=>{try{const q=indexedDB.open('mesa-rpg-online',1);q.onupgradeneeded=()=>{q.result.createObjectStore('lib',{keyPath:'id'});q.result.createObjectStore('kv')};q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch(e){ok(null)}});
+async function db(store,write,fn){const d=await dbp;if(!d)return null;return new Promise((ok,no)=>{const t=d.transaction(store,write?'readwrite':'readonly'),q=fn(t.objectStore(store));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})}
+let warned=false;
+const warn=()=>{if(!warned){warned=true;$('log').textContent='⚠️ Não consegui salvar neste navegador: o banco vale só até fechar a página.'}};
+const put=async v=>{mem.lib.set(v.id,v);try{if(!await dbp)warn();await db('lib',1,o=>o.put(v))}catch(e){warn()}};
+const drop=async id=>{mem.lib.delete(id);try{await db('lib',1,o=>o.delete(id))}catch(e){warn()}};
+const set=async(k,v)=>{mem.kv.set(k,v);try{await db('kv',1,o=>o.put(v,k))}catch(e){warn()}};
+const get=async k=>{try{return await db('kv',0,o=>o.get(k))??mem.kv.get(k)}catch(e){return mem.kv.get(k)}};
+const all=async()=>{try{return await db('lib',0,o=>o.getAll())??[...mem.lib.values()]}catch(e){return[...mem.lib.values()]}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let mapId='padrao';
+const img=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+let st;
+function save(){clearTimeout(st);st=setTimeout(flush,250)}
+function flush(){clearTimeout(st);if(!ready||!room)return;if(gm){set('fog:'+mapId,fog.toDataURL());pushFog()}}
+let ready=false;addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>document.hidden&&flush());
+function draw(){
+ const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+ if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+ g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+ g.translate(view.x,view.y);g.scale(view.s,view.s);
+ g.drawImage(map,0,0);
+ const paintToken=t=>{
+  const r=t.size/2;g.save();g.beginPath();g.arc(t.x,t.y,r,0,7);g.clip();
+  g.fillStyle=t.color;g.fillRect(t.x-r,t.y-r,t.size,t.size);
+  if(t.img){const m=Math.min(t.img.width,t.img.height);g.drawImage(t.img,(t.img.width-m)/2,(t.img.height-m)/2,m,m,t.x-r,t.y-r,t.size,t.size)}
+  g.restore();g.beginPath();g.arc(t.x,t.y,r,0,7);g.lineWidth=t===sel?4:2;g.strokeStyle=t===sel?'#ffd166':'#111';g.stroke();
+  g.textAlign='center';g.textBaseline='middle';g.font='bold 12px system-ui';let y=t.y+r+4;
+  const bw=Math.max(40,t.size);
+  for(const[c,m,,col]of BARS)if(t[m]>0){g.fillStyle='#000b';g.fillRect(t.x-bw/2,y,bw,11);g.fillStyle=col;g.fillRect(t.x-bw/2,y,bw*Math.max(0,Math.min(1,t[c]/t[m])),11);g.fillStyle='#fff';g.font='bold 9px system-ui';g.fillText(`${t[c]}/${t[m]}`,t.x,y+6);y+=12}
+  y+=7;g.font='bold 12px system-ui';
+  if(t.name){g.lineWidth=3;g.strokeStyle='#000';g.strokeText(t.name,t.x,y);g.fillStyle='#fff';g.fillText(t.name,t.x,y)}
+ };
+ const top=t=>player&&mine(t);
+ tokens.filter(t=>!top(t)&&!(player&&fogged(t))).forEach(paintToken);
+ smoke();g.globalAlpha=op[opKey()]/100;g.drawImage(layer,0,0,fog.width,fog.height);g.globalAlpha=1;
+ tokens.filter(top).forEach(paintToken);
+}
+function fit(){const w=cv.clientWidth,h=cv.clientHeight;view.s=Math.min(w/map.width,h/map.height);view.x=(w-map.width*view.s)/2;view.y=(h-map.height*view.s)/2;draw()}
+const center=()=>({x:(cv.clientWidth/2-view.x)/view.s,y:(cv.clientHeight/2-view.y)/view.s});
+const mine=t=>!!t&&t.owner===me;
+const canEdit=t=>gm||mine(t);
+const FIELDS=['x','y','size','color','name','imgId',...BARS.flatMap(b=>[b[0],b[1]])];
+const data=t=>Object.fromEntries(FIELDS.map(k=>[k,t[k]??null]));
+const fail=()=>{$('log').textContent='⚠️ O servidor recusou. Confira se colou as regras no Firebase.'};
+const send=t=>{if(room&&canEdit(t))room.child('tokens/'+t.id).update(data(t)).catch(fail)};
+let sent=0;
+function add({src,img:_,...o}){const t={id:uid(),x:center().x+tokens.length%5*12,y:center().y,size:Math.round(Math.max(24,map.width/17)),color:`hsl(${Math.random()*360|0} 60% 50%)`,...o};
+ if(src){t.imgId=uid();room.child('imgs/'+t.imgId).set(src).catch(fail)}
+ room.child('tokens/'+t.id).set(JSON.parse(JSON.stringify({...t,id:undefined}))).then(()=>{sel=tokens.find(x=>x.id===t.id)||null;if(sel)openSheet()}).catch(fail)}
+function shrink(i,max){const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}
+$('blank').onclick=()=>add({});
+let kind='token';
+async function openLib(k){kind=k;$('sheet').hidden=true;$('libt').textContent=k==='map'?'Banco de mapas':'Banco de tokens';$('lib').hidden=false;
+ const items=(await all()).filter(v=>v.type===k);$('grid').textContent=items.length?'':'Nada aqui ainda.';
+ for(const v of items){const d=document.createElement('div');d.className='item'+(k==='token'?' tk':'');d.innerHTML='<img><div><small></small><button>🗑️</button></div>';
+  const [im,nm,x]=[d.querySelector('img'),d.querySelector('small'),d.querySelector('button')];im.src=v.data;im.alt=nm.textContent=v.name;
+  im.onclick=async()=>{$('lib').hidden=true;if(k==='map')await useMap(v.id,v.data);else add({name:v.name,src:v.data})};
+  let armed=false;x.onclick=async()=>{if(!armed){armed=true;x.textContent='Apagar?';return}await drop(v.id);openLib(k)};
+  $('grid').append(d)}}
+async function useMap(id,src){flush();ready=false;const m=await img(src),saved=await get('fog:'+id);map=m;mapId=id;fog.width=m.width;fog.height=m.height;if(saved)f.drawImage(await img(saved),0,0);ready=true;fit();
+ room.update({map:src,mapId:id,fog:smallFog()}).catch(fail)}
+const smallFog=()=>{const k=Math.min(1,600/Math.max(fog.width,fog.height)),c=document.createElement('canvas');c.width=Math.round(fog.width*k);c.height=Math.round(fog.height*k);c.getContext('2d').drawImage(fog,0,0,c.width,c.height);return c.toDataURL()};
+const pushFog=()=>room.child('fog').set(smallFog()).catch(fail);
+$('btok').onclick=()=>openLib('token');$('bmap').onclick=()=>openLib('map');$('libx').onclick=()=>$('lib').hidden=true;
+const cc=$('crop'),cx=cc.getContext('2d');let C=null;
+$('file').onchange=async e=>{const F=e.target.files[0];e.target.value='';if(!F)return;const u=URL.createObjectURL(F);
+ try{const i=await img(u),name=F.name.replace(/\.[^.]+$/,'').slice(0,24);
+  if(kind==='map'){await put({id:uid(),type:'map',name,data:shrink(i,1600)});openLib('map')}
+  else{C={i,z:0,x:i.width/2,y:i.height/2};$('zoom').value=0;$('cname').value='';$('cropper').hidden=false;drawCrop()}
+ }catch(err){$('grid').textContent='Não consegui abrir essa imagem.'}URL.revokeObjectURL(u)};
+/* zoom 0 = imagem inteira dentro do círculo */
+const scale=()=>400/Math.max(C.i.width,C.i.height)*Math.pow(12,C.z);
+function drawCrop(){const k=scale();cx.fillStyle='#222';cx.fillRect(0,0,400,400);cx.drawImage(C.i,200-C.x*k,200-C.y*k,C.i.width*k,C.i.height*k)}
+$('zoom').oninput=e=>{C.z=e.target.value/100;drawCrop()};
+let cp=null;cc.style.touchAction='none';
+cc.onpointerdown=e=>{cc.setPointerCapture(e.pointerId);cp=[e.clientX,e.clientY]};
+cc.onpointermove=e=>{if(!cp)return;const k=scale()*cc.clientWidth/400;C.x=Math.max(0,Math.min(C.i.width,C.x-(e.clientX-cp[0])/k));C.y=Math.max(0,Math.min(C.i.height,C.y-(e.clientY-cp[1])/k));cp=[e.clientX,e.clientY];drawCrop()};
+cc.onpointerup=cc.onpointercancel=()=>cp=null;
+$('ccancel').onclick=()=>$('cropper').hidden=true;
+$('csave').onclick=async()=>{const o=document.createElement('canvas');o.width=o.height=300;o.getContext('2d').drawImage(cc,0,0,300,300);await put({id:uid(),type:'token',name:$('cname').value,data:o.toDataURL('image/jpeg',.9)});$('cropper').hidden=true;openLib('token')};
+$('size').oninput=e=>{if(sel&&gm){sel.size=+e.target.value;draw();send(sel)}};
+$('del').onclick=()=>{if(sel)room.child('tokens/'+sel.id).remove().catch(fail);sel=null;$('sheet').hidden=true;draw()};
+$('free').onclick=()=>{if(sel)room.child('tokens/'+sel.id+'/owner').remove().catch(fail)};
+$('claim').onclick=()=>{const t=sel;if(t)room.child('tokens/'+t.id+'/owner').set(me).catch(fail)};
+$('fit').onclick=fit;
+$('player').onclick=e=>{player=!player;e.target.classList.toggle('on',player);sel=null;$('sheet').hidden=true;showOp();draw()};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));$('fogbar').hidden=mode==='move';fit_keep()});
+const fit_keep=()=>requestAnimationFrame(draw);
+$('all').onclick=()=>{if(!gm)return;f.globalCompositeOperation='source-over';f.fillStyle='#07060a';f.fillRect(0,0,fog.width,fog.height);draw();save()};
+$('none').onclick=()=>{f.clearRect(0,0,fog.width,fog.height);draw();save()};
+function paint(a,b){f.globalCompositeOperation=mode==='show'?'destination-out':'source-over';const r=+$('brush').value,n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/(r/4)));
+ for(let i=0;i<=n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n,q=f.createRadialGradient(x,y,r*.5,x,y,r*1.2);q.addColorStop(0,'rgba(7,6,10,1)');q.addColorStop(1,'rgba(7,6,10,0)');f.fillStyle=q;f.fillRect(x-r*1.2,y-r*1.2,r*2.4,r*2.4)}}
+const pts=new Map();let drag=null;
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+const world=p=>({x:(p.x-view.x)/view.s,y:(p.y-view.y)/view.s});
+function zoom(p,k){const w=world(p);view.s=Math.min(8,Math.max(.1,view.s*k));view.x=p.x-w.x*view.s;view.y=p.y-w.y*view.s}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const p=pos(e);pts.set(e.pointerId,p);
+ if(pts.size>1){drag=null;return}
+ const w=world(p);
+ if(mode!=='move'){drag={paint:w};paint(w,w)}
+ else{const t=[...tokens].reverse().find(t=>Math.hypot(t.x-w.x,t.y-w.y)<=Math.max(t.size/2,18/view.s)&&!(player&&fogged(t)));
+  sel=t||null;$('sheet').hidden=true;if(t)drag={t,dx:t.x-w.x,dy:t.y-w.y,start:p};else drag={pan:p}}
+ draw()};
+cv.onpointermove=e=>{if(!pts.has(e.pointerId))return;const p=pos(e),old=pts.get(e.pointerId);
+ if(pts.size===2){const o=[...pts].find(([k])=>k!==e.pointerId)[1],mid={x:(p.x+o.x)/2,y:(p.y+o.y)/2};zoom(mid,Math.hypot(p.x-o.x,p.y-o.y)/(Math.hypot(old.x-o.x,old.y-o.y)||1));view.x+=(p.x-old.x)/2;view.y+=(p.y-old.y)/2}
+ pts.set(e.pointerId,p);
+ if(drag){const w=world(p);if(drag.t&&!canEdit(drag.t))drag={pan:old};if(drag.paint){paint(drag.paint,w);drag.paint=w}else if(drag.t){if(drag.start){if(Math.hypot(p.x-drag.start.x,p.y-drag.start.y)<8)return;drag.start=null}drag.t.x=w.x+drag.dx;drag.t.y=w.y+drag.dy;if(Date.now()-sent>100){sent=Date.now();send(drag.t)}}else{view.x+=p.x-drag.pan.x;view.y+=p.y-drag.pan.y;drag.pan=p}}
+ draw()};
+cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(drag?.start&&e.type==='pointerup')openSheet();if(drag?.paint)save();else if(drag?.t&&!drag.start)send(drag.t);drag=null};
+function sheetPerms(){if(!sel)return;const ok=canEdit(sel);$('sheet').querySelectorAll('.bar input,.bar button,#tname').forEach(x=>x.disabled=!ok);$('claim').hidden=gm||!!sel.owner;$('free').hidden=!(gm&&sel.owner)}
+function openSheet(){sheetPerms();$('tname').value=sel.name||'';for(const[c,m]of BARS){$(c).value=sel[c]??'';$(m).value=sel[m]??''}$('size').value=sel.size;$('sheet').hidden=false}
+const num=v=>v===''?undefined:Math.trunc(+v);
+function edit(){if(!sel||!canEdit(sel))return;sel.name=$('tname').value;for(const[c,m]of BARS){sel[m]=num($(m).value);$(c).placeholder=$(m).value;sel[c]=num($(c).value)??sel[m]}draw();send(sel)}
+for(const[c,m,label,col]of BARS){const d=document.createElement('div');d.className='bar';d.innerHTML=`<span style="--c:${col}">${label}</span><button>−1</button><input type="number" id="${c}"> / <input type="number" id="${m}"><button>+1</button>`;$('bars').append(d);
+ d.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{$(c).value=(num($(c).value)??num($(m).value)??0)+(i?1:-1);edit()});d.querySelectorAll('input').forEach(x=>x.oninput=edit)}
+$('tname').oninput=edit;
+$('ok').onclick=()=>{$('sheet').hidden=true;sel=null;draw()};
+function showOp(){$('op').value=op[opKey()];$('opv').textContent=op[opKey()]+'%'}
+$('op').oninput=e=>{op[opKey()]=+e.target.value;showOp();draw();try{localStorage.setItem('mesa-op',JSON.stringify(op))}catch(e){}};
+for(const[id,d]of[['bm',-1],['bp',1]])$(id).onclick=()=>$('bonus').value=(+$('bonus').value||0)+d;
+cv.onwheel=e=>{e.preventDefault();zoom(pos(e),e.deltaY<0?1.1:1/1.1);draw()};
+let timer;
+for(const n of[4,6,8,10,12,20]){const b=document.createElement('button');b.textContent='🎲 D'+n;b.onclick=()=>{
+ const u=new Uint32Array(1),lim=4294967296-4294967296%n;do crypto.getRandomValues(u);while(u[0]>=lim);const r=u[0]%n+1;
+ const bo=Math.trunc(+$('bonus').value)||0,total=r+bo,calc=bo?`${r} ${bo>0?'+':'−'} ${Math.abs(bo)}`:'';
+ const note=n===20&&r===20?'Crítico!':n===20&&r===1?'Falha crítica!':'';
+ room.child('rolls').push({who:nick,n,total,calc,note,at:firebase.database.ServerValue.TIMESTAMP}).catch(fail)};$('dice').append(b)}
+new ResizeObserver(()=>draw()).observe($('stage'));
+let last=0;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function tick(ms){if(!still&&ms-last>60&&map.width){last=ms;clock=ms/1000;draw()}requestAnimationFrame(tick)}
+function showRoll(r){$('roll').replaceChildren(Object.assign(document.createElement('div'),{textContent:`${r.who} · D${r.n}`}),Object.assign(document.createElement('b'),{textContent:r.total}),Object.assign(document.createElement('div'),{textContent:[r.calc,r.note].filter(Boolean).join(' · ')}));
+ $('roll').style.display='block';clearTimeout(timer);timer=setTimeout(()=>$('roll').style.display='none',3000)}
+async function attach(t){if(t.imgId&&imgs.has(t.imgId))t.img=imgs.get(t.imgId)}
+function onToken(snap){const v=snap.val();let t=tokens.find(x=>x.id===snap.key);if(!t){t={id:snap.key};tokens.push(t)}
+ if(drag?.t===t&&!drag.start&&canEdit(t)){t.owner=v.owner;return}
+ for(const k of[...FIELDS,'owner'])t[k]=v[k];attach(t);if(sel===t&&!$('sheet').hidden){if($('sheet').contains(document.activeElement))sheetPerms();else openSheet()}draw()}
+async function enter(code,asGm){
+ const ref=firebase.database().ref('rooms/'+code);
+ if(asGm){await ref.child('gm').set(me);await ref.update({map:MAP,mapId:'vazio'})}
+ const g0=(await ref.child('gm').get()).val();if(!g0)throw new Error('Sala não encontrada. Confira o código.');
+ room=ref;roomId=code;gm=g0===me;player=!gm;mode='move';document.body.classList.toggle('pl',!gm);if(!gm)$('fogbar').hidden=true;showOp();
+ $('who').textContent=`Sala ${code} · ${gm?'👑 mestre':nick}`;$('join').hidden=true;history.replaceState(null,'','?sala='+code);
+ try{localStorage.setItem('mesa-nick',nick);localStorage.setItem('mesa-sala',code)}catch(e){}
+ let seq=0,first=true;
+ const loadMap=async()=>{const n=++seq,[m,i,fg]=await Promise.all(['map','mapId','fog'].map(k=>ref.child(k).get().then(x=>x.val())));
+  const im=await img(m||MAP),fi=fg?await img(fg):null;if(n!==seq)return;map=im;mapId=i||'vazio';fog.width=im.width;fog.height=im.height;if(fi){f.globalCompositeOperation='source-over';f.drawImage(fi,0,0,im.width,im.height)}ready=true;if(first){first=false;fit()}draw()};
+ await loadMap();
+ if(!gm){let k=mapId;ref.child('mapId').on('value',x=>{if(x.val()&&x.val()!==k){k=x.val();first=true;loadMap()}});
+  ref.child('fog').on('value',async x=>{const v=x.val(),fi=v?await img(v):null;f.globalCompositeOperation='source-over';f.clearRect(0,0,fog.width,fog.height);if(fi)f.drawImage(fi,0,0,fog.width,fog.height);draw()})}
+ ref.child('imgs').on('child_added',async x=>{const im=await img(x.val());imgs.set(x.key,im);tokens.forEach(attach);draw()});
+ ref.child('tokens').on('child_added',onToken);ref.child('tokens').on('child_changed',onToken);
+ ref.child('tokens').on('child_removed',x=>{tokens=tokens.filter(t=>t.id!==x.key);if(sel?.id===x.key){sel=null;$('sheet').hidden=true}draw()});
+ const since=Date.now()-5000;
+ ref.child('rolls').limitToLast(10).on('child_added',x=>{const r=x.val();log=[`${r.who} D${r.n}: ${r.total}${r.calc?` (${r.calc})`:''}`,...log].slice(0,10);$('log').textContent=log.join('  ·  ');if(r.at>since)showRoll(r)});
+ requestAnimationFrame(tick);
+}
+async function start(asGm){
+ nick=$('nick').value.trim()||(asGm?'Mestre':'Jogador');
+ const code=asGm?Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join(''):$('code').value.trim().toUpperCase();
+ if(!/^[A-Z0-9]{4,8}$/.test(code)){$('msg').textContent='Digite o código da sala.';return}
+ $('msg').textContent='Conectando…';$('mk').disabled=$('go').disabled=true;
+ try{if(!me)me=(await firebase.auth().signInAnonymously()).user.uid;await enter(code,asGm)}
+ catch(e){$('msg').textContent=/permission/i.test(e.message)?'Acesso negado: falta colar as regras no Firebase.':e.message;$('mk').disabled=$('go').disabled=false}
+}
+$('mk').onclick=()=>start(true);$('go').onclick=()=>start(false);
+$('leave').onclick=()=>location.href=location.pathname;
+$('share').onclick=async e=>{const u=location.origin+location.pathname+'?sala='+roomId;try{await navigator.clipboard.writeText(u);e.target.textContent='✅ Copiado'}catch(_){prompt('Copie o convite:',u)}};
+try{Object.assign(op,JSON.parse(localStorage.getItem('mesa-op')))}catch(e){}
+try{firebase.initializeApp(CONFIG)}catch(e){$('msg').textContent='Sem conexão com o Firebase. Recarregue a página.'}
+try{$('nick').value=localStorage.getItem('mesa-nick')||'';$('code').value=new URLSearchParams(location.search).get('sala')||localStorage.getItem('mesa-sala')||''}catch(e){}
+</script></body></html>
