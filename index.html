@@ -61,11 +61,16 @@ input[type=number],input[type=text],input[type=password],input[type=url]{backgro
 #yt{position:fixed;right:6px;top:52px;z-index:12;width:204px;background:#2a1a0d;border:2px solid #b8863e;border-radius:10px;overflow:hidden}
 #yt.min{left:-999px;right:auto}#ytbar{display:flex;justify-content:space-between;align-items:center;padding:2px 6px;font-size:12px}#ytbar button{padding:0 10px}
 #snd{position:fixed;right:6px;top:8px;z-index:12;padding:6px 10px}
+#turnbar{flex-direction:column;align-items:stretch;background:#3a2411;border-bottom:2px solid #f0c15a}#turnbar .l{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#tnow{flex:1;font-size:17px;color:#ffd27a;font-family:Rye,Georgia,serif}#torder{display:flex;gap:5px;overflow-x:auto}#torder button{padding:3px 8px;font-size:12px}
+#inim{z-index:14;background:#050302fa}#inim h2{color:#ffd27a}#ilist,#iadd{width:100%;max-width:420px;display:flex;flex-direction:column;gap:8px}#iadd{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.irow{display:flex;gap:8px;align-items:center;border:1px solid #a57a3c;border-radius:12px;padding:8px}.irow span{flex:1;font-size:17px}.irow .die{font-size:26px;min-width:64px;text-align:center}
+.money{display:flex;gap:6px;align-items:center;flex-wrap:wrap;width:100%}.money b{flex:1;color:#ffd27a;font-size:17px}.money input{width:96px!important}
 </style></head><body>
-<div class="modal" id="join"><div class="star">✪</div><h2>Malditos<br>e Honrados</h2><small>versão 4</small><input type="text" id="nick" placeholder="Seu nome" maxlength="20"><input type="password" id="pass" placeholder="Senha do mestre (só o mestre)" maxlength="40" style="width:260px"><button id="mk" class="on">👑 Criar sala (sou o mestre)</button><div>ou entrar numa sala</div><input type="text" id="code" placeholder="Código da sala" maxlength="8"><button id="go">🎲 Entrar como jogador</button><div id="msg"></div></div>
+<div class="modal" id="join"><div class="star">✪</div><h2>Malditos<br>e Honrados</h2><small>versão 5</small><input type="text" id="nick" placeholder="Seu nome" maxlength="20"><input type="password" id="pass" placeholder="Senha do mestre (só o mestre)" maxlength="40" style="width:260px"><button id="mk" class="on">👑 Criar sala (sou o mestre)</button><div>ou entrar numa sala</div><input type="text" id="code" placeholder="Código da sala" maxlength="8"><button id="go">🎲 Entrar como jogador</button><div id="msg"></div></div>
 <div class="modal" id="chars" hidden><h2>Escolha seu personagem</h2><div id="picks" style="display:contents"></div><div id="pickmsg"></div><a class="btn" href="livro.pdf" target="_blank">📖 Livro de regras</a><button id="watch" hidden>Só assistir</button></div>
 <div class="modal" id="castm" hidden><header><b>🎭 Personagens</b><button id="castx">✕ Fechar</button></header><div id="cast"></div></div>
 <div id="reqs"></div>
+<div class="modal" id="inim" hidden><h2>⚔️ Iniciativa</h2><small>Todos rolam 1d20</small><div id="ilist"></div><div class="gm" id="iadd"></div><button id="idone" class="on gm">✅ Finalizar rolagem</button><button id="icancel" class="gm">Cancelar</button></div>
 <div class="modal" id="musicm" hidden><header><b>🎵 Música</b><button id="musx">✕ Fechar</button></header><div id="mpanel">
 <div><input type="url" id="yurl" placeholder="Cole o link do YouTube"><button id="yplay" class="on">▶ Tocar</button></div>
 <b>Sons do jogo (aceitam abafado)</b>
@@ -75,15 +80,16 @@ input[type=number],input[type=text],input[type=password],input[type=url]{backgro
 <small id="mnow">Nada tocando.</small></div></div>
 <div id="yt" class="min"><div id="ytbar"><span>🎵 toque no vídeo se não tocar</span><button id="ymin">—</button></div><div id="ytp"></div></div>
 <button id="snd" hidden>🔊</button>
-<div id="ficha" hidden><header><b id="fname"></b><button id="fx">✕ Fechar</button></header><div id="finfo"></div><button id="ask" class="on"></button><div id="stats"></div><div>Toque para rolar 1d20 + buff</div><div id="attrs"></div><small id="fpass"></small></div>
+<div id="ficha" hidden><header><b id="fname"></b><button id="fx">✕ Fechar</button></header><div id="finfo"></div><button id="ask" class="on"></button><div class="money"><b id="bal"></b><input type="number" id="spend" min="1" inputmode="numeric" placeholder="valor"><button id="bspend">💸 Gastar</button></div><div id="stats"></div><div>Toque para rolar 1d20 + buff</div><div id="attrs"></div><small id="fpass"></small></div>
 <div id="cut" hidden><img id="cimg" alt=""><h1 id="ctitle"></h1><p id="csub"></p></div>
-<div class="row"><button id="bficha" hidden>📜 Minha ficha</button><button id="bcast" class="gm">🎭 Personagens</button><button id="bmus" class="gm">🎵 Música</button><button id="bdark" class="gm">🌙 Escuro</button><button id="block" class="gm">🔓 Travar</button><a class="btn" href="livro.pdf" target="_blank">📖 Regras</a><span id="who"></span><button id="share">🔗 Copiar convite</button><button id="leave">Sair</button></div>
+<div class="row"><button id="bficha" hidden>📜 Minha ficha</button><button id="bcast" class="gm">🎭 Personagens</button><button id="binit" class="gm">⚔️ Iniciativa</button><button id="bmus" class="gm">🎵 Música</button><button id="bdark" class="gm">🌙 Escuro</button><button id="block" class="gm">🔓 Travar</button><a class="btn" href="livro.pdf" target="_blank">📖 Regras</a><span id="who"></span><button id="share">🔗 Copiar convite</button><button id="leave">Sair</button></div>
 <div class="row gm">
 <button data-m="move" class="on">✋ Mover</button><button data-m="hide">🌫️ Esconder</button><button data-m="show">🔦 Revelar</button><button id="player">👁️ Visão do jogador</button>
 </div>
 <div class="row gm" id="fogbar" hidden>Pincel <input type="range" id="brush" min="10" max="150" value="45"><button id="all">Cobrir tudo</button><button id="none">Limpar neblina</button></div>
 <div class="row gm">Opacidade da neblina <input type="range" id="op" min="10" max="100" value="55"><span id="opv">55%</span></div>
 <div class="row gm" id="lampbar" hidden>Alcance do lampião <input type="range" id="lamp" min="15" max="80" value="30"></div>
+<div class="row" id="turnbar" hidden><div class="l"><span id="tnow"></span><button id="tend" class="on">Fim de turno</button><button id="cend" class="gm">Fim de combate</button></div><div id="torder"></div></div>
 <div id="stage"><canvas id="c"></canvas><div id="roll"></div>
 <div id="sheet" hidden>
 <label>Nome <input type="text" id="tname" maxlength="24"></label>
@@ -275,6 +281,7 @@ function ficha(){const c=mychar();if(!c)return;const C=CH[c],v=sheetOf(c),token=
  $('ask').textContent=token?'✅ Seu token está em jogo':reqs[c]?'⏳ Aguardando o mestre aceitar…':'🙋 Pedir para colocar meu token';$('ask').disabled=!!(token||reqs[c]);
  $('stats').replaceChildren(...BARS.map(([k,m,label,col])=>{const d=el('div');d.className='stat';const sp=el('span',label);sp.style.setProperty('--c',col);
   const step=i=>()=>{const v=sheetOf(c);v[k]=Math.max(0,Math.min(v[m],v[k]+i));saveSheet(c,v)};d.append(sp,el('button','−1',step(-1)),el('b',`${v[k]}/${v[m]}`),el('button','+1',step(1)));return d}));
+ showMoney();
  $('attrs').replaceChildren(...C.a.map(([name,bo])=>{const b=el('button',null,()=>rollDie(20,bo,name));b.append(el('span','🎲 '+name),el('b','+'+bo));return b}))}
 $('bficha').onclick=()=>{$('ficha').hidden=!$('ficha').hidden;$('sheet').hidden=true;ficha()};$('fx').onclick=()=>$('ficha').hidden=true;
 $('ask').onclick=()=>{const c=mychar();if(c)room.child('requests/'+c).set({uid:me,nick}).catch(fail)};
@@ -284,7 +291,7 @@ function place(c){const p=center(),size=Math.round(Math.max(24,map.width/17)),cl
 function release(c){for(const p of['tokens/c_'+c,'requests/'+c,'picks/'+c])room.child(p).remove().catch(fail)}
 function cast(){$('cast').replaceChildren(...Object.entries(CH).map(([c,C])=>{const d=el('div'),im=el('img'),on=tokens.some(t=>t.id==='c_'+c);im.src=ART.face[c];im.alt='';
  d.append(im,el('p',`${C.name} — ${picks[c]?picks[c].nick:'sem jogador'}`),el('button',on?'Tirar do mapa':'Colocar em jogo',()=>on?room.child('tokens/c_'+c).remove().catch(fail):(place(c),$('castm').hidden=true)));
- if(picks[c])d.append(el('button','Liberar',()=>release(c)));return d}))}
+ if(picks[c])d.append(el('button','Liberar',()=>release(c)));d.append(moneyRow(c));return d}))}
 $('bcast').onclick=()=>{$('castm').hidden=false;$('sheet').hidden=true;cast()};$('castx').onclick=()=>$('castm').hidden=true;
 function requests(){$('reqs').replaceChildren(...(gm?Object.entries(reqs):[]).filter(([c])=>CH[c]).map(([c,r])=>{const d=el('div');
  d.append(el('span',`${r.nick} quer colocar ${CH[c].name} em jogo`),el('button','✅ Aceitar',()=>place(c)),el('button','❌',()=>room.child('requests/'+c).remove().catch(fail)));return d}))}
@@ -324,7 +331,7 @@ async function playMusic(){const m=music,key=m?m.k+m.id+m.at:'';$('snd').hidden=
  $('mnow').textContent=m?`Tocando: ${m.k==='f'?m.id:'vídeo do YouTube'}${m.k==='yt'?' (abafado não funciona no YouTube)':''}`:'Nada tocando.';
  $('muf').disabled=m?.k==='yt';$('muf').classList.toggle('on',!!m?.muf&&m.k==='f');if(m)$('vol').value=m.vol;
  if(key===curKey){applyMusic();return}curKey=key;bg.pause();yt?.stopVideo?.();$('yt').classList.add('min');if(!m)return;
- if(m.k==='f'){wire();ctx?.resume();bg.src=m.id+'.mp3';bg.onloadedmetadata=()=>{if(bg.duration)bg.currentTime=elapsed()%bg.duration};applyMusic();bg.play().catch(()=>{});return}
+ if(m.k==='f'){wire();ctx?.resume();bg.onerror=()=>{bg.onerror=null;bg.src=m.id[0].toUpperCase()+m.id.slice(1)+'.mp3';bg.play().catch(()=>{})};bg.src=m.id+'.mp3';bg.onloadedmetadata=()=>{if(bg.duration)bg.currentTime=elapsed()%bg.duration};applyMusic();bg.play().catch(()=>{});return}
  try{await ytApi()}catch(e){$('mnow').textContent='Não consegui abrir o YouTube.';return}
  if(curKey!==key)return;$('yt').classList.remove('min');
  const start=Math.floor(elapsed()),go=()=>{applyMusic();yt.loadVideoById({videoId:music.id,startSeconds:start<20?0:start})};
@@ -363,6 +370,50 @@ function watchExtras(ref){
  ref.child('music').on('value',x=>{music=x.val();playMusic()});
  ref.child('dark').on('value',x=>{dark=x.val();$('bdark').classList.toggle('on',!!dark?.on);$('lampbar').hidden=!(gm&&dark?.on);if(dark?.r)$('lamp').value=dark.r;draw()});
  ref.child('lock').on('value',x=>{locked=!!x.val();$('block').classList.toggle('on',locked);$('block').textContent=locked?'🔒 Travado':'🔓 Travar';if(!gm){if(locked)drag=null;$('log').textContent=locked?'🔒 O mestre travou o movimento.':'🔓 Movimento liberado.'}})}
+
+/* dinheiro: fica fora da sala para as regras esconderem o saldo dos outros */
+const START={ringo:7500,severyno:2400,maximilian:145,magnus:100,winona:65};
+let cash={},mref=null,myMoney=null;const draft={};
+const fmt=v=>v==null?'…':v.toLocaleString('pt-BR')+'$';
+const amount=v=>Math.floor(Math.abs(+v||0));
+function showMoney(){const c=mychar();$('bal').textContent='💰 Saldo: '+fmt(cash[c]);$('bspend').disabled=cash[c]==null}
+function onCash(c,v){cash[c]=v;showMoney();if(!$('castm').hidden)cast()}
+async function startMoney(code){mref=firebase.database().ref('money/'+code);if(!gm)return;
+ for(const c in START){try{if((await mref.child(c).get()).val()==null)await mref.child(c).set(START[c]);mref.child(c).on('value',x=>onCash(c,x.val()))}catch(e){fail()}}}
+function watchMine(){if(gm||!mref)return;const c=mychar()||null;if(c===myMoney)return;if(myMoney){mref.child(myMoney).off();delete cash[myMoney]}myMoney=c;if(c)mref.child(c).on('value',x=>onCash(c,x.val()));showMoney()}
+function moneyRow(c){const d=el('div');d.className='money';const i=el('input');i.type='number';i.min=1;i.inputMode='numeric';i.placeholder='valor';i.value=draft[c]||'';i.oninput=()=>draft[c]=i.value;
+ const step=k=>()=>{const n=amount(draft[c]);if(!n||cash[c]==null)return;delete draft[c];i.value='';mref.child(c).set(Math.max(0,cash[c]+k*n)).catch(fail)};
+ d.append(el('b','💰 '+fmt(cash[c])),i,el('button','➖',step(-1)),el('button','➕',step(1)));return d}
+$('bspend').onclick=()=>{const c=mychar(),n=amount($('spend').value);if(!c||!n||cash[c]==null)return;if(n>cash[c]){$('bal').textContent='💰 Saldo insuficiente: '+fmt(cash[c]);return}
+ $('spend').value='';mref.child(c).set(cash[c]-n).catch(fail)};
+
+/* iniciativa */
+let ini=null;
+const iref=p=>room.child(p?'init/'+p:'init');
+const d20=()=>{const u=new Uint32Array(1),lim=4294967296-4294967296%20;do crypto.getRandomValues(u);while(u[0]>=lim);return u[0]%20+1};
+const entries=()=>Object.entries(ini?.list||{}).sort((a,b)=>a[1].at-b[1].at);
+function order(){const L=ini?.list||{},out=[];let k=ini?.first;while(L[k]&&!out.includes(k)){out.push(k);k=L[k].next}return out}
+function link(list,keys){keys.forEach((k,i)=>list[k].next=keys[(i+1)%keys.length])}
+const addFighter=(k,name)=>iref('list/'+k).set({name,at:Date.now()}).catch(fail);
+function rollFor(k){iref('list/'+k+'/v').set(d20()).catch(fail)}
+$('binit').onclick=()=>{const list={};let at=Date.now();for(const c in CH)if(picks[c]||tokens.some(t=>t.id==='c_'+c))list[c]={name:CH[c].name,at:at++};iref().set({phase:'roll',list}).catch(fail)};
+$('icancel').onclick=()=>iref().remove().catch(fail);
+$('cend').onclick=()=>{if(confirm('Encerrar o combate?'))iref().remove().catch(fail)};
+$('idone').onclick=()=>{const E=entries();if(!E.length||E.some(([,e])=>e.v==null))return;const keys=E.sort((a,b)=>b[1].v-a[1].v||a[1].at-b[1].at).map(e=>e[0]),list=ini.list;link(list,keys);iref().set({phase:'turn',list,first:keys[0],turn:keys[0],round:1}).catch(fail)};
+$('tend').onclick=()=>{const k=ini?.turn,nx=ini?.list?.[k]?.next;if(!nx||!(gm||mychar()===k))return;const o={turn:nx};if(nx===ini.first)o.round=ini.round+1;$('tend').disabled=true;iref().update(o).catch(fail)};
+function dropFighter(k){if(!confirm('Tirar '+ini.list[k].name+' do combate?'))return;const keys=order().filter(x=>x!==k);if(!keys.length){iref().remove().catch(fail);return}
+ const list={...ini.list},nx=list[k].next;delete list[k];link(list,keys);iref().set({...ini,list,first:ini.first===k?nx:ini.first,turn:ini.turn===k?nx:ini.turn}).catch(fail)}
+function showInit(){const rolling=ini?.phase==='roll',turns=ini?.phase==='turn';$('binit').hidden=!!ini;$('inim').hidden=!rolling;$('turnbar').hidden=!turns;
+ if(rolling){$('sheet').hidden=$('ficha').hidden=$('castm').hidden=$('musicm').hidden=$('lib').hidden=true;
+  const E=entries();
+  $('ilist').replaceChildren(...E.map(([k,e])=>{const d=el('div');d.className='irow';const can=e.v==null&&(gm||mychar()===k);const b=el('button',e.v??'🎲',()=>{b.disabled=true;rollFor(k)});b.className='die'+(can?' on':'');b.disabled=!can;d.append(el('span',e.name),b);if(gm)d.append(el('button','✕',()=>iref('list/'+k).remove().catch(fail)));return d}));
+  if(!E.length)$('ilist').textContent='Ninguém na iniciativa ainda.';
+  $('iadd').replaceChildren(...(gm?Object.keys(CH).filter(c=>!ini.list?.[c]).map(c=>el('button','+ '+CH[c].name,()=>addFighter(c,CH[c].name))):[]));
+  if(gm)$('iadd').append(el('button','➕ NPC',()=>{const n=entries().filter(([k])=>!CH[k]).length+1,name=prompt('Nome do NPC:','NPC '+n);if(name!==null)addFighter('npc_'+uid(),name.trim().slice(0,24)||'NPC '+n)}));
+  $('idone').disabled=!E.length||E.some(([,e])=>e.v==null)}
+ if(turns){const L=ini.list,k=ini.turn,me_=mychar()===k;
+  $('tnow').textContent=(me_?'⭐ Sua vez, ':'Vez de ')+(L[k]?.name||'?')+' · Rodada '+ini.round;$('tend').hidden=!(gm||me_);$('tend').disabled=false;
+  $('torder').replaceChildren(...order().map(x=>{const b=el('button',`${L[x].name} (${L[x].v})`,gm?()=>dropFighter(x):null);b.className=x===k?'on':'';return b}))}}
 async function enter(code,asGm){
  const ref=firebase.database().ref('rooms/'+code);
  if(asGm){await firebase.database().ref().update({['gmkeys/'+code]:$('pass').value.trim(),['rooms/'+code+'/gm']:me});await ref.update({map:MAP,mapId:'vazio'})}
@@ -375,6 +426,8 @@ async function enter(code,asGm){
   const im=await img(m||MAP),fi=fg?await img(fg):null;if(n!==seq)return;map=im;mapId=i||'vazio';fog.width=im.width;fog.height=im.height;if(fi){f.globalCompositeOperation='source-over';f.drawImage(fi,0,0,im.width,im.height)}ready=true;if(first){first=false;fit()}draw()};
  await loadMap();
  watchExtras(ref);
+ await startMoney(code);
+ ref.child('init').on('value',x=>{ini=x.val();showInit()});
  if(!gm){let k=mapId;ref.child('mapId').on('value',x=>{if(x.val()&&x.val()!==k){k=x.val();first=true;loadMap()}});
   ref.child('fog').on('value',async x=>{const v=x.val(),fi=v?await img(v):null;f.globalCompositeOperation='source-over';f.clearRect(0,0,fog.width,fog.height);if(fi)f.drawImage(fi,0,0,fog.width,fog.height);draw()})}
  ref.child('imgs').on('child_added',async x=>{const im=await img(x.val());imgs.set(x.key,im);tokens.forEach(attach);draw()});
@@ -385,7 +438,7 @@ async function enter(code,asGm){
  for(const c in CH)faces[c]=await img(ART.face[c]);tokens.forEach(attach);
  ref.child('sheets').on('value',x=>{sheets=x.val()||{};refresh()});
  ref.child('requests').on('value',x=>{reqs=x.val()||{};refresh()});
- ref.child('picks').on('value',x=>{picks=x.val()||{};picker();refresh();
+ ref.child('picks').on('value',x=>{picks=x.val()||{};picker();refresh();watchMine();showInit();
   if(gm)for(const c in picks){const t=tokens.find(t=>t.id==='c_'+c);if(t&&t.owner!==picks[c].uid)ref.child('tokens/c_'+c+'/owner').set(picks[c].uid).catch(fail)}});
  requestAnimationFrame(tick);
 }
